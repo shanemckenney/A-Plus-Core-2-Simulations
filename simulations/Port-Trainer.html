@@ -1,0 +1,2123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A+ Core 2 (220-1202) — Port Ops Trainer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* ==========================================================================
+       DESIGN TOKENS — DARK-SLATE TACTICAL THEME
+       ========================================================================== */
+    :root {
+      --bg-base: #0f172a;
+      --bg-surface: #1e293b;
+      --bg-surface-hover: #273549;
+      --bg-elevated: #0b1222;
+      --border-subtle: #334155;
+      --border-strong: #475569;
+
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+
+      --accent-cyan: #38bdf8;
+      --accent-cyan-dim: rgba(56, 189, 248, 0.14);
+      --accent-cyan-border: rgba(56, 189, 248, 0.55);
+
+      --accent-emerald: #10b981;
+      --accent-emerald-dim: rgba(16, 185, 129, 0.15);
+      --accent-emerald-border: rgba(16, 185, 129, 0.55);
+
+      --accent-amber: #f59e0b;
+      --accent-amber-dim: rgba(245, 158, 11, 0.14);
+      --accent-amber-border: rgba(245, 158, 11, 0.45);
+
+      --accent-rose: #f43f5e;
+      --accent-rose-dim: rgba(244, 63, 94, 0.16);
+      --accent-rose-border: rgba(244, 63, 94, 0.6);
+
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --shadow-card: 0 4px 14px rgba(2, 6, 23, 0.45);
+      --shadow-glow-cyan: 0 0 0 2px var(--accent-cyan), 0 8px 20px rgba(56, 189, 248, 0.2);
+
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    button, input {
+      font-family: inherit;
+    }
+
+    /* ==========================================================================
+       LAYOUT & TOP HUD BAR
+       ========================================================================== */
+    .app-shell {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 14px 18px 28px;
+      gap: 14px;
+    }
+
+    .hud-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 12px 18px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .hud-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(16, 185, 129, 0.16));
+      border: 1px solid var(--accent-cyan-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent-cyan);
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 0.9rem;
+      flex-shrink: 0;
+    }
+
+    .brand-title h1 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--text-primary);
+    }
+
+    .brand-title p {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .hud-stats {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .stat-chip {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 6px 12px;
+      display: flex;
+      flex-direction: column;
+      min-width: 78px;
+    }
+
+    .stat-label {
+      font-size: 0.66rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .stat-value {
+      font-family: var(--font-mono);
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .stat-value.cyan { color: var(--accent-cyan); }
+    .stat-value.emerald { color: var(--accent-emerald); }
+    .stat-value.amber { color: var(--accent-amber); }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 9px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--bg-surface-hover);
+      border-color: var(--border-strong);
+      transform: translateY(-1px);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent-cyan);
+      color: #0b1222;
+      border-color: var(--accent-cyan);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: #7dd3fc;
+      border-color: #7dd3fc;
+    }
+
+    .btn-amber {
+      background: var(--accent-amber-dim);
+      color: var(--accent-amber);
+      border-color: var(--accent-amber-border);
+    }
+
+    .btn-amber:hover:not(:disabled) {
+      background: rgba(245, 158, 11, 0.24);
+      border-color: var(--accent-amber);
+    }
+
+    .btn-toggle-active {
+      border-color: var(--accent-cyan-border);
+      background: var(--accent-cyan-dim);
+      color: var(--accent-cyan);
+    }
+
+    /* ==========================================================================
+       CONTROLS BAR: MODES & CATEGORY FILTERS
+       ========================================================================== */
+    .controls-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 12px 16px;
+    }
+
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .mode-tab {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      padding: 10px 13px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.16s ease;
+      text-align: left;
+    }
+
+    .mode-tab:hover {
+      border-color: var(--border-strong);
+      background: var(--bg-surface-hover);
+      color: var(--text-primary);
+    }
+
+    .mode-tab.active {
+      background: var(--accent-cyan-dim);
+      border-color: var(--accent-cyan);
+      color: var(--text-primary);
+      box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.35);
+    }
+
+    .mode-tab.qual.active {
+      background: var(--accent-amber-dim);
+      border-color: var(--accent-amber);
+      box-shadow: inset 0 0 0 1px rgba(245, 158, 11, 0.35);
+    }
+
+    .mode-tab-title {
+      font-size: 0.86rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mode-tab-sub {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .mode-tab.active .mode-tab-sub {
+      color: var(--text-secondary);
+    }
+
+    .filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(51, 65, 85, 0.7);
+    }
+
+    .filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      align-items: center;
+    }
+
+    .filter-pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .filter-pill:hover:not(:disabled) {
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .filter-pill.active {
+      background: var(--accent-cyan);
+      color: #0b1222;
+      border-color: var(--accent-cyan);
+    }
+
+    .filter-pill:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .wave-meta {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+    }
+
+    .wave-progress-bar {
+      width: 110px;
+      height: 7px;
+      background: var(--bg-elevated);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .wave-progress-fill {
+      height: 100%;
+      background: var(--accent-emerald);
+      width: 0%;
+      transition: width 0.25s ease;
+    }
+
+    /* ==========================================================================
+       LIVE INTEL BANNER (EXAM TIPS & TACTICAL HINTS)
+       ========================================================================== */
+    .intel-banner {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-left: 4px solid var(--accent-cyan);
+      border-radius: var(--radius-md);
+      padding: 12px 16px;
+      min-height: 62px;
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .intel-banner.tip-emerald {
+      border-left-color: var(--accent-emerald);
+      background: rgba(16, 185, 129, 0.08);
+    }
+
+    .intel-banner.tip-amber {
+      border-left-color: var(--accent-amber);
+      background: rgba(245, 158, 11, 0.08);
+    }
+
+    .intel-banner.tip-rose {
+      border-left-color: var(--accent-rose);
+      background: rgba(244, 63, 94, 0.09);
+    }
+
+    .intel-tag {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 3px 8px;
+      border-radius: var(--radius-sm);
+      background: var(--accent-cyan-dim);
+      color: var(--accent-cyan);
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .intel-banner.tip-emerald .intel-tag {
+      background: var(--accent-emerald-dim);
+      color: var(--accent-emerald);
+    }
+
+    .intel-banner.tip-amber .intel-tag {
+      background: var(--accent-amber-dim);
+      color: var(--accent-amber);
+    }
+
+    .intel-banner.tip-rose .intel-tag {
+      background: var(--accent-rose-dim);
+      color: var(--accent-rose);
+    }
+
+    .intel-text {
+      font-size: 0.9rem;
+      color: var(--text-primary);
+    }
+
+    .intel-text strong {
+      color: var(--accent-amber);
+      font-weight: 700;
+    }
+
+    /* ==========================================================================
+       MATCHING BOARD (2 COLUMNS: 1-6 LEFT, A-F RIGHT)
+       ========================================================================== */
+    .board-container {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      flex: 1;
+    }
+
+    .board-column {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .column-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 4px;
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .match-card {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      width: 100%;
+      min-height: 76px;
+      padding: 13px 15px;
+      background: var(--bg-surface);
+      border: 1.5px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      color: var(--text-primary);
+      text-align: left;
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease, opacity 0.25s ease;
+      box-shadow: var(--shadow-card);
+    }
+
+    .match-card:hover:not(.matched):not(:disabled) {
+      background: var(--bg-surface-hover);
+      border-color: var(--border-strong);
+      transform: translateY(-1px);
+    }
+
+    .match-card.selected {
+      background: var(--accent-cyan-dim);
+      border-color: var(--accent-cyan);
+      box-shadow: var(--shadow-glow-cyan);
+    }
+
+    .match-card.matched {
+      background: var(--accent-emerald-dim);
+      border-color: var(--accent-emerald-border);
+      opacity: 0.62;
+      cursor: default;
+      box-shadow: none;
+    }
+
+    .match-card.mismatch {
+      background: var(--accent-rose-dim);
+      border-color: var(--accent-rose);
+      animation: shake 0.36s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+    }
+
+    @keyframes shake {
+      10%, 90% { transform: translateX(-3px); }
+      20%, 80% { transform: translateX(4px); }
+      30%, 50%, 70% { transform: translateX(-5px); }
+      40%, 60% { transform: translateX(5px); }
+    }
+
+    .key-badge {
+      width: 30px;
+      height: 30px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      flex-shrink: 0;
+      transition: all 0.15s ease;
+    }
+
+    .match-card.selected .key-badge {
+      background: var(--accent-cyan);
+      color: #0b1222;
+      border-color: var(--accent-cyan);
+    }
+
+    .match-card.matched .key-badge {
+      background: var(--accent-emerald);
+      color: #0b1222;
+      border-color: var(--accent-emerald);
+    }
+
+    .card-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .card-primary {
+      font-size: 0.96rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .card-primary.mono-lg {
+      font-family: var(--font-mono);
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: var(--accent-cyan);
+    }
+
+    .match-card.matched .card-primary.mono-lg {
+      color: var(--accent-emerald);
+    }
+
+    .card-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    .pill-tag {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: rgba(148, 163, 184, 0.12);
+      color: var(--text-secondary);
+      font-size: 0.68rem;
+      font-weight: 600;
+    }
+
+    .kbd-hint-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      padding: 4px 2px;
+    }
+
+    kbd {
+      display: inline-block;
+      padding: 2px 6px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 4px;
+    }
+
+    /* ==========================================================================
+       AFTER-ACTION REVIEW (AAR) SCREEN
+       ========================================================================== */
+    .aar-screen {
+      display: none;
+      flex-direction: column;
+      gap: 16px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .aar-screen.visible {
+      display: flex;
+    }
+
+    .aar-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .aar-title h2 {
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    .aar-title p {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .readiness-badge {
+      padding: 10px 18px;
+      border-radius: var(--radius-md);
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 0.95rem;
+      border: 1.5px solid;
+      text-align: right;
+    }
+
+    .readiness-badge.pass {
+      background: var(--accent-emerald-dim);
+      border-color: var(--accent-emerald);
+      color: var(--accent-emerald);
+    }
+
+    .readiness-badge.fail {
+      background: var(--accent-amber-dim);
+      border-color: var(--accent-amber);
+      color: var(--accent-amber);
+    }
+
+    .aar-metrics {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    .metric-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+    }
+
+    .metric-card .m-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .metric-card .m-val {
+      font-family: var(--font-mono);
+      font-size: 1.5rem;
+      font-weight: 800;
+      margin-top: 4px;
+      color: var(--text-primary);
+    }
+
+    .gauge-wrap {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+    }
+
+    .gauge-labels {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .gauge-track {
+      position: relative;
+      height: 12px;
+      background: #1e293b;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .gauge-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.5s ease;
+    }
+
+    .gauge-pass-line {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 75%; /* 700 on 100-900 scale = (700-100)/800 = 75% */
+      width: 2px;
+      background: var(--text-primary);
+      box-shadow: 0 0 6px rgba(255, 255, 255, 0.8);
+    }
+
+    .missed-section h3 {
+      font-size: 0.98rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+      color: var(--text-primary);
+    }
+
+    .missed-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 10px;
+    }
+
+    .missed-item {
+      background: var(--bg-elevated);
+      border: 1px solid var(--accent-rose-border);
+      border-left: 4px solid var(--accent-rose);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .missed-item-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 0.92rem;
+      color: var(--accent-cyan);
+    }
+
+    .missed-item-func {
+      font-size: 0.83rem;
+      color: var(--text-secondary);
+    }
+
+    .missed-item-tip {
+      font-size: 0.78rem;
+      color: var(--accent-amber);
+      background: var(--accent-amber-dim);
+      padding: 6px 8px;
+      border-radius: var(--radius-sm);
+      margin-top: 2px;
+    }
+
+    .aar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding-top: 8px;
+    }
+
+    /* ==========================================================================
+       FIELD MANUAL MODAL
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.78);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-dialog {
+      width: 100%;
+      max-width: 1040px;
+      max-height: 88vh;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+    }
+
+    .modal-header h2 {
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+
+    .modal-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 12px 20px;
+      border-bottom: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+    }
+
+    .search-input {
+      flex: 1;
+      min-width: 220px;
+      padding: 9px 13px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font-size: 0.88rem;
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: var(--accent-cyan);
+    }
+
+    .modal-body {
+      overflow-y: auto;
+      padding: 14px 20px 20px;
+    }
+
+    .manual-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+
+    .manual-table th {
+      text-align: left;
+      padding: 10px 10px;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border-subtle);
+      position: sticky;
+      top: 0;
+      background: var(--bg-surface);
+    }
+
+    .manual-table td {
+      padding: 11px 10px;
+      border-bottom: 1px solid rgba(51, 65, 85, 0.55);
+      vertical-align: top;
+    }
+
+    .manual-table tr:hover td {
+      background: rgba(56, 189, 248, 0.05);
+    }
+
+    .port-cell {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--accent-cyan);
+      white-space: nowrap;
+    }
+
+    .proto-cell {
+      font-weight: 700;
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+
+    .tip-cell {
+      color: var(--accent-amber);
+      font-size: 0.8rem;
+    }
+
+    /* ==========================================================================
+       RESPONSIVE BREAKPOINTS
+       ========================================================================== */
+    @media (max-width: 960px) {
+      .mode-tabs {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .aar-metrics {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 720px) {
+      .board-container {
+        grid-template-columns: 1fr;
+      }
+      .hud-bar {
+        padding: 12px 14px;
+      }
+      .mode-tabs {
+        grid-template-columns: 1fr;
+      }
+      .manual-table th:nth-child(5),
+      .manual-table td:nth-child(5) {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- TOP HUD BAR -->
+    <header class="hud-bar">
+      <div class="hud-brand">
+        <div class="brand-badge">1202</div>
+        <div class="brand-title">
+          <h1>A+ Core 2 (220-1202) — Port Ops Trainer</h1>
+          <p id="hud-mode-subtitle">Mode: Port # &rarr; Name &bull; First-Time Pass Readiness</p>
+        </div>
+      </div>
+
+      <div class="hud-stats">
+        <div class="stat-chip">
+          <span class="stat-label">Score</span>
+          <span class="stat-value cyan" id="stat-score">0</span>
+        </div>
+        <div class="stat-chip">
+          <span class="stat-label">Streak</span>
+          <span class="stat-value emerald" id="stat-streak">0</span>
+        </div>
+        <div class="stat-chip">
+          <span class="stat-label">Accuracy</span>
+          <span class="stat-value" id="stat-accuracy">100%</span>
+        </div>
+        <div class="stat-chip" id="timer-chip">
+          <span class="stat-label">Timer</span>
+          <span class="stat-value amber" id="stat-timer">00:00</span>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button class="btn btn-toggle-active" id="btn-timer-toggle" type="button" title="Toggle Elapsed Timer">
+          &#9201; Timer: ON
+        </button>
+        <button class="btn btn-amber" id="btn-field-manual" type="button" title="Open 220-1202 Port Reference">
+          &#128214; Field Manual
+        </button>
+      </div>
+    </header>
+
+    <!-- CONTROLS: MODES & CATEGORY FILTERS -->
+    <section class="controls-panel" aria-label="Training Mode and Filters">
+      <div class="mode-tabs" role="tablist">
+        <button class="mode-tab active" data-mode="port-to-name" role="tab" aria-selected="true">
+          <span class="mode-tab-title">1. Port # &rarr; Name</span>
+          <span class="mode-tab-sub">Match port numbers to protocol &amp; TCP/UDP</span>
+        </button>
+        <button class="mode-tab" data-mode="port-to-func" role="tab" aria-selected="false">
+          <span class="mode-tab-title">2. Port &rarr; Function</span>
+          <span class="mode-tab-sub">Match protocol &amp; port to operational role</span>
+        </button>
+        <button class="mode-tab" data-mode="scenario-to-port" role="tab" aria-selected="false">
+          <span class="mode-tab-title">3. CompTIA Scenario &rarr; Port</span>
+          <span class="mode-tab-sub">Diagnose 220-1202 exam scenarios</span>
+        </button>
+        <button class="mode-tab qual" data-mode="qualification" role="tab" aria-selected="false">
+          <span class="mode-tab-title">4. Qualification Drill (Mixed)</span>
+          <span class="mode-tab-sub">Timed 12-pair exam sim &bull; 700/900 to pass</span>
+        </button>
+      </div>
+
+      <div class="filter-row">
+        <div class="filter-pills" id="category-filters" role="group" aria-label="Category Filters">
+          <button class="filter-pill active" data-cat="ALL">All Core 2 Ports (17)</button>
+          <button class="filter-pill" data-cat="Remote Access">Remote Access (Obj. 4.9)</button>
+          <button class="filter-pill" data-cat="Security & AAA">Security &amp; AAA (Obj. 2.1–2.3)</button>
+          <button class="filter-pill" data-cat="OS, Web & Net">OS, Web &amp; Net (Obj. 1.5–1.7, 2.10, 3.1)</button>
+          <button class="filter-pill" data-cat="Email & Cloud">Email &amp; Cloud (Obj. 1.11)</button>
+        </div>
+
+        <div class="wave-meta">
+          <span id="wave-indicator">Wave 1 / 4</span>
+          <div class="wave-progress-bar" aria-label="Wave Progress">
+            <div class="wave-progress-fill" id="wave-progress-fill"></div>
+          </div>
+          <button class="btn" id="btn-restart" type="button" style="padding: 5px 10px; font-size: 0.76rem;">&#8635; Reshuffle</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- LIVE INTEL BANNER -->
+    <section class="intel-banner" id="intel-banner" aria-live="polite">
+      <span class="intel-tag" id="intel-tag">BRIEFING</span>
+      <div class="intel-text" id="intel-text">
+        Select a card on the left (<kbd>1</kbd>–<kbd>6</kbd>) and its match on the right (<kbd>A</kbd>–<kbd>F</kbd>). Instructor exam tips will appear here on every confirmed match.
+      </div>
+    </section>
+
+    <!-- MATCHING GAME BOARD -->
+    <main class="board-container" id="game-board">
+      <div class="board-column">
+        <div class="column-header">
+          <span id="left-col-label">Port Number</span>
+          <span>Keys 1–6</span>
+        </div>
+        <div id="left-cards" style="display:flex; flex-direction:column; gap:10px;"></div>
+      </div>
+
+      <div class="board-column">
+        <div class="column-header">
+          <span id="right-col-label">Protocol &amp; Transport</span>
+          <span>Keys A–F</span>
+        </div>
+        <div id="right-cards" style="display:flex; flex-direction:column; gap:10px;"></div>
+      </div>
+    </main>
+
+    <!-- KEYBOARD SHORTCUT FOOTER -->
+    <div class="kbd-hint-bar" id="kbd-hint-bar">
+      <div>
+        Controls: Click cards or press <kbd>1</kbd>–<kbd>6</kbd> (Left) &amp; <kbd>A</kbd>–<kbd>F</kbd> (Right) &bull; <kbd>Esc</kbd> to deselect
+      </div>
+      <div id="remediation-badge" style="color: var(--accent-amber); font-weight: 600;"></div>
+    </div>
+
+    <!-- AFTER-ACTION REVIEW (AAR) SCREEN -->
+    <section class="aar-screen" id="aar-screen" aria-label="After-Action Review">
+      <div class="aar-header">
+        <div class="aar-title">
+          <h2>After-Action Review (AAR)</h2>
+          <p id="aar-subtitle">Mission Complete &mdash; Performance Breakdown</p>
+        </div>
+        <div class="readiness-badge pass" id="aar-readiness-badge">
+          Projected Score: 840 / 900 &mdash; EXAM READY
+        </div>
+      </div>
+
+      <div class="aar-metrics">
+        <div class="metric-card">
+          <div class="m-label">Accuracy</div>
+          <div class="m-val" id="aar-accuracy">95%</div>
+        </div>
+        <div class="metric-card">
+          <div class="m-label">First-Try Rate</div>
+          <div class="m-val" id="aar-first-try">90%</div>
+        </div>
+        <div class="metric-card">
+          <div class="m-label">Elapsed Time</div>
+          <div class="m-val" id="aar-time">01:14</div>
+        </div>
+        <div class="metric-card">
+          <div class="m-label">Best Streak</div>
+          <div class="m-val" id="aar-streak">12</div>
+        </div>
+      </div>
+
+      <div class="gauge-wrap">
+        <div class="gauge-labels">
+          <span>100</span>
+          <span style="color: var(--text-primary); font-weight: 700;">700 Passing Threshold (220-1202)</span>
+          <span>900</span>
+        </div>
+        <div class="gauge-track">
+          <div class="gauge-fill" id="aar-gauge-fill" style="width: 80%; background: var(--accent-emerald);"></div>
+          <div class="gauge-pass-line" title="Passing Score: 700"></div>
+        </div>
+      </div>
+
+      <div class="missed-section" id="aar-missed-section">
+        <h3 id="aar-missed-heading">Missed Ports Requiring Remediation</h3>
+        <div class="missed-list" id="aar-missed-list"></div>
+      </div>
+
+      <div class="aar-actions">
+        <button class="btn btn-amber" id="btn-drill-missed" type="button">
+          &#127919; Drill Missed Ports Only
+        </button>
+        <button class="btn btn-primary" id="btn-play-again" type="button">
+          &#8635; Play New Shuffled Set
+        </button>
+        <button class="btn" id="btn-switch-mode" type="button">
+          &#8644; Switch Drill Mode
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <!-- FIELD MANUAL MODAL -->
+  <div class="modal-backdrop" id="manual-modal" role="dialog" aria-modal="true" aria-labelledby="manual-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 id="manual-title">&#128214; CompTIA A+ Core 2 (220-1202) — Port Field Manual</h2>
+        <button class="btn" id="btn-close-manual" type="button" style="padding: 6px 12px;">&#10005; Close (Esc)</button>
+      </div>
+      <div class="modal-toolbar">
+        <input type="text" class="search-input" id="manual-search" placeholder="Search port #, protocol, objective, or keyword (e.g., 3389, Kerberos, time drift)..." />
+        <div class="filter-pills" id="manual-cat-filters">
+          <button class="filter-pill active" data-mcat="ALL">All (17)</button>
+          <button class="filter-pill" data-mcat="Remote Access">Remote Access</button>
+          <button class="filter-pill" data-mcat="Security & AAA">Security &amp; AAA</button>
+          <button class="filter-pill" data-mcat="OS, Web & Net">OS, Web &amp; Net</button>
+          <button class="filter-pill" data-mcat="Email & Cloud">Email &amp; Cloud</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <table class="manual-table">
+          <thead>
+            <tr>
+              <th>Port #</th>
+              <th>Protocol</th>
+              <th>TCP/UDP</th>
+              <th>Operational Function</th>
+              <th>220-1202 Obj.</th>
+              <th>Instructor Exam Tip</th>
+            </tr>
+          </thead>
+          <tbody id="manual-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       COMPLETE 220-1202 PORT DATASET (17 ITEMS)
+       ========================================================================== */
+    const PORTS_DATA = [
+      {
+        id: "ftp",
+        port: "20 / 21",
+        name: "FTP",
+        transport: "TCP",
+        category: "OS, Web & Net",
+        obj: "4.9 / Acronym List",
+        func: "File Transfer Protocol — Unencrypted file transfer (21 control, 20 data)",
+        scenario: "A technician disables an unencrypted legacy file transfer service on a SOHO firewall to harden the network.",
+        tip: "Port 21 = Control/commands, Port 20 = Data transfer. Always replace with SFTP (SSH 22) when security is required."
+      },
+      {
+        id: "ssh",
+        port: "22",
+        name: "SSH",
+        transport: "TCP",
+        category: "Remote Access",
+        obj: "4.9",
+        func: "Secure Shell — Encrypted command-line remote administration and SFTP",
+        scenario: "An admin needs to securely open a remote terminal session to a Linux workstation to edit /etc/fstab.",
+        tip: "Exam favorite: SSH (22) is the secure CLI replacement for Telnet and also powers encrypted SFTP file transfers."
+      },
+      {
+        id: "smtp",
+        port: "25",
+        name: "SMTP",
+        transport: "TCP",
+        category: "Email & Cloud",
+        obj: "1.11",
+        func: "Simple Mail Transfer Protocol — Unencrypted outgoing email routing between servers",
+        scenario: "Users can receive emails, but outgoing messages from an internal mail relay fail to route to external mail servers.",
+        tip: "SMTP = 'Send Mail To People'. Port 25 handles unencrypted outbound mail routing between servers."
+      },
+      {
+        id: "tacacs",
+        port: "49",
+        name: "TACACS+",
+        transport: "TCP",
+        category: "Security & AAA",
+        obj: "2.3",
+        func: "Terminal Access Controller Access-Control System Plus — Cisco/enterprise AAA authentication encrypting the entire packet",
+        scenario: "A security engineer configures centralized AAA for router logins requiring full-payload encryption over TCP.",
+        tip: "Compare with RADIUS: TACACS+ uses TCP 49 and encrypts the ENTIRE packet; RADIUS uses UDP and only encrypts passwords."
+      },
+      {
+        id: "dns",
+        port: "53",
+        name: "DNS",
+        transport: "TCP/UDP",
+        category: "OS, Web & Net",
+        obj: "1.5, 1.7, 2.11",
+        func: "Domain Name System — Resolves hostnames/FQDNs to IP addresses",
+        scenario: "A user can ping 8.8.8.8 by IP, but web browsers fail to load any website by hostname.",
+        tip: "Obj. 1.5/1.7 classic: If IP works but names fail, check DNS (53) with nslookup, dig, or ipconfig /all."
+      },
+      {
+        id: "dhcp",
+        port: "67 / 68",
+        name: "DHCP",
+        transport: "UDP",
+        category: "OS, Web & Net",
+        obj: "1.7",
+        func: "Dynamic Host Configuration Protocol — Automatically assigns IP addresses, subnet masks, gateways, and DNS",
+        scenario: "A Windows workstation boots with a 169.254.x.x APIPA address because it cannot reach the IP assignment server.",
+        tip: "67 = Server, 68 = Client. Blocked DHCP results in a 169.254.x.x APIPA address."
+      },
+      {
+        id: "http",
+        port: "80",
+        name: "HTTP",
+        transport: "TCP",
+        category: "OS, Web & Net",
+        obj: "2.11",
+        func: "Hypertext Transfer Protocol — Unencrypted web browsing traffic",
+        scenario: "A browser displays a 'Not Secure' warning when a user visits an internal intranet site without TLS.",
+        tip: "Unencrypted web traffic. On Core 2 (Obj. 2.11), always verify HTTPS (443) and valid certificates for sensitive sites."
+      },
+      {
+        id: "kerberos",
+        port: "88",
+        name: "Kerberos",
+        transport: "TCP/UDP",
+        category: "Security & AAA",
+        obj: "2.3, 3.1",
+        func: "Kerberos — Ticket-based authentication used by Active Directory domains; sensitive to time drift",
+        scenario: "After severe workstation time drift (Obj. 3.1), a domain-joined PC fails ticket-based Active Directory log-in.",
+        tip: "Kerberos (88) requires synchronized clocks (within ~5 minutes). Time drift breaks Kerberos—check NTP (123)!"
+      },
+      {
+        id: "pop3",
+        port: "110",
+        name: "POP3",
+        transport: "TCP",
+        category: "Email & Cloud",
+        obj: "Acronym List",
+        func: "Post Office Protocol v3 — Unencrypted incoming email retrieval that downloads and typically removes mail from server",
+        scenario: "A user configures a desktop mail client to download incoming messages locally and remove them from the mail server.",
+        tip: "POP3 (110) downloads mail to a single device and typically deletes it from the server—unlike IMAP (143)."
+      },
+      {
+        id: "ntp",
+        port: "123",
+        name: "NTP",
+        transport: "UDP",
+        category: "OS, Web & Net",
+        obj: "3.1",
+        func: "Network Time Protocol — Synchronizes system clocks across a network; fixes time drift & Kerberos login failures",
+        scenario: "Multiple Windows PCs show incorrect timestamps in Event Viewer and fail domain logins due to time drift.",
+        tip: "Obj. 3.1 'Time drift' = NTP (UDP 123). Easy memory hook: 1-2-3 = Time! Essential for Kerberos and TLS certificates."
+      },
+      {
+        id: "netbios",
+        port: "137–139",
+        name: "NetBIOS",
+        transport: "TCP/UDP",
+        category: "OS, Web & Net",
+        obj: "Acronym List",
+        func: "Network Basic Input/Output System — Legacy Windows name resolution and file/printer sharing over LAN",
+        scenario: "During workstation hardening, a tech disables legacy Windows LAN name-broadcasting ports on the host firewall.",
+        tip: "Legacy Windows networking (137 Name, 138 Datagram, 139 Session). Modern Windows relies on SMB 445."
+      },
+      {
+        id: "imap",
+        port: "143",
+        name: "IMAP",
+        transport: "TCP",
+        category: "Email & Cloud",
+        obj: "Acronym List",
+        func: "Internet Mail Access Protocol — Unencrypted incoming email retrieval that syncs mail across multiple devices on the server",
+        scenario: "A veteran checks email on both a Windows laptop and a smartphone and needs folders and read status synced on the server.",
+        tip: "IMAP (143) leaves mail on the server so folders stay synced across devices. Think 'I-MAP across all my devices'."
+      },
+      {
+        id: "ldap",
+        port: "389",
+        name: "LDAP",
+        transport: "TCP/UDP",
+        category: "Security & AAA",
+        obj: "2.1, 2.2",
+        func: "Lightweight Directory Access Protocol — Queries and modifies directory services like Active Directory",
+        scenario: "An internal HR application needs to query Active Directory user attributes and security groups.",
+        tip: "LDAP (389) is the core protocol for querying and updating Active Directory objects and security groups."
+      },
+      {
+        id: "https",
+        port: "443",
+        name: "HTTPS",
+        transport: "TCP",
+        category: "OS, Web & Net",
+        obj: "2.11",
+        func: "Hypertext Transfer Protocol Secure — Encrypted web traffic using TLS/SSL certificates",
+        scenario: "A tech configures secure web-based management access on a SOHO router so admin credentials aren't sent in cleartext.",
+        tip: "HTTPS (443) protects web traffic with TLS/SSL certificates, secure router management, and Secure DNS."
+      },
+      {
+        id: "smb",
+        port: "445",
+        name: "SMB / CIFS",
+        transport: "TCP",
+        category: "OS, Web & Net",
+        obj: "1.7, 2.2",
+        func: "Server Message Block / Common Internet File System — Windows file/printer sharing and mapped network drives",
+        scenario: "A user gets an access error when mapping a shared folder using 'net use Z: \\\\server\\docs' after a firewall change.",
+        tip: "Core 2 workhorse: Mapped drives, file servers, shared printers, and NTFS/share permissions all ride over SMB 445."
+      },
+      {
+        id: "radius",
+        port: "1812 / 1813",
+        name: "RADIUS",
+        transport: "UDP",
+        category: "Security & AAA",
+        obj: "2.3",
+        func: "Remote Authentication Dial-In User Service — Centralized AAA authentication for wireless WPA2/WPA3-Enterprise and VPNs",
+        scenario: "A company deploys WPA3-Enterprise Wi-Fi so employees authenticate with AD credentials instead of a shared passphrase.",
+        tip: "1812 = Authentication/Authorization, 1813 = Accounting. Uses UDP and encrypts only the password (unlike TACACS+)."
+      },
+      {
+        id: "rdp",
+        port: "3389",
+        name: "RDP",
+        transport: "TCP/UDP",
+        category: "Remote Access",
+        obj: "1.3, 4.9",
+        func: "Remote Desktop Protocol — Graphical remote control of Windows Pro/Enterprise desktops",
+        scenario: "A support tech needs full graphical remote control of a remote Windows 11 Pro workstation, but Windows Firewall blocks it.",
+        tip: "Obj. 1.3 trap: Windows Home CANNOT host RDP—requires Pro or Enterprise! Always port 3389."
+      }
+    ];
+
+    /* ==========================================================================
+       APPLICATION STATE
+       ========================================================================== */
+    const WAVE_SIZE = 6;
+    const MODE_META = {
+      "port-to-name": {
+        label: "Port # → Name",
+        leftHeader: "Port Number",
+        rightHeader: "Protocol & Transport"
+      },
+      "port-to-func": {
+        label: "Port → Function",
+        leftHeader: "Port & Protocol",
+        rightHeader: "Operational Function"
+      },
+      "scenario-to-port": {
+        label: "CompTIA Scenario → Port",
+        leftHeader: "220-1202 Exam Scenario",
+        rightHeader: "Port & Protocol"
+      },
+      "qualification": {
+        label: "Qualification Drill (Mixed)",
+        leftHeader: "Prompt (Mixed Exam Formats)",
+        rightHeader: "Target Match"
+      }
+    };
+
+    const state = {
+      mode: "port-to-name",
+      category: "ALL",
+      isRemediation: false,
+      remediationIds: [],
+      sessionItems: [],       // Array of { item, pairMode }
+      waves: [],              // Array of waves (each up to 6 items)
+      currentWaveIdx: 0,
+      leftCards: [],          // Shuffled left cards for current wave
+      rightCards: [],         // Shuffled right cards for current wave
+      matchedIds: new Set(),  // Matched item IDs in current wave
+      selectedLeft: null,     // Index in leftCards
+      selectedRight: null,    // Index in rightCards
+      isLocked: false,        // Brief lock during mismatch animation
+
+      // Scoring & Telemetry
+      score: 0,
+      streak: 0,
+      bestStreak: 0,
+      attempts: 0,
+      correctMatches: 0,
+      missedItemIds: new Set(), // Track any item missed at least once in this session
+      timerEnabled: true,
+      elapsedSeconds: 0,
+      timerInterval: null,
+
+      // Field Manual filter
+      manualCategory: "ALL",
+      manualQuery: ""
+    };
+
+    /* ==========================================================================
+       DOM REFERENCES
+       ========================================================================== */
+    const dom = {
+      hudModeSubtitle: document.getElementById("hud-mode-subtitle"),
+      statScore: document.getElementById("stat-score"),
+      statStreak: document.getElementById("stat-streak"),
+      statAccuracy: document.getElementById("stat-accuracy"),
+      statTimer: document.getElementById("stat-timer"),
+      timerChip: document.getElementById("timer-chip"),
+      btnTimerToggle: document.getElementById("btn-timer-toggle"),
+      btnFieldManual: document.getElementById("btn-field-manual"),
+      btnRestart: document.getElementById("btn-restart"),
+
+      modeTabs: document.querySelectorAll(".mode-tab"),
+      catPills: document.querySelectorAll("#category-filters .filter-pill"),
+      waveIndicator: document.getElementById("wave-indicator"),
+      waveProgressFill: document.getElementById("wave-progress-fill"),
+
+      intelBanner: document.getElementById("intel-banner"),
+      intelTag: document.getElementById("intel-tag"),
+      intelText: document.getElementById("intel-text"),
+
+      gameBoard: document.getElementById("game-board"),
+      leftColLabel: document.getElementById("left-col-label"),
+      rightColLabel: document.getElementById("right-col-label"),
+      leftCards: document.getElementById("left-cards"),
+      rightCards: document.getElementById("right-cards"),
+      kbdHintBar: document.getElementById("kbd-hint-bar"),
+      remediationBadge: document.getElementById("remediation-badge"),
+
+      aarScreen: document.getElementById("aar-screen"),
+      aarSubtitle: document.getElementById("aar-subtitle"),
+      aarReadinessBadge: document.getElementById("aar-readiness-badge"),
+      aarAccuracy: document.getElementById("aar-accuracy"),
+      aarFirstTry: document.getElementById("aar-first-try"),
+      aarTime: document.getElementById("aar-time"),
+      aarStreak: document.getElementById("aar-streak"),
+      aarGaugeFill: document.getElementById("aar-gauge-fill"),
+      aarMissedSection: document.getElementById("aar-missed-section"),
+      aarMissedHeading: document.getElementById("aar-missed-heading"),
+      aarMissedList: document.getElementById("aar-missed-list"),
+      btnDrillMissed: document.getElementById("btn-drill-missed"),
+      btnPlayAgain: document.getElementById("btn-play-again"),
+      btnSwitchMode: document.getElementById("btn-switch-mode"),
+
+      manualModal: document.getElementById("manual-modal"),
+      btnCloseManual: document.getElementById("btn-close-manual"),
+      manualSearch: document.getElementById("manual-search"),
+      manualCatFilters: document.querySelectorAll("#manual-cat-filters .filter-pill"),
+      manualTbody: document.getElementById("manual-tbody")
+    };
+
+    /* ==========================================================================
+       UTILITY FUNCTIONS
+       ========================================================================== */
+    function shuffle(array) {
+      const arr = [...array];
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function formatTime(totalSeconds) {
+      const mins = Math.floor(totalSeconds / 60);
+      const secs = totalSeconds % 60;
+      return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    /* ==========================================================================
+       TIMER MANAGEMENT
+       ========================================================================== */
+    function startTimer() {
+      stopTimer();
+      state.elapsedSeconds = 0;
+      dom.statTimer.textContent = "00:00";
+      state.timerInterval = setInterval(() => {
+        state.elapsedSeconds += 1;
+        dom.statTimer.textContent = formatTime(state.elapsedSeconds);
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (state.timerInterval) {
+        clearInterval(state.timerInterval);
+        state.timerInterval = null;
+      }
+    }
+
+    function updateTimerVisibility() {
+      const isQual = state.mode === "qualification";
+      if (isQual) {
+        state.timerEnabled = true;
+        dom.btnTimerToggle.disabled = true;
+        dom.btnTimerToggle.textContent = "⏱ Timer: LOCKED";
+        dom.btnTimerToggle.classList.add("btn-toggle-active");
+        dom.timerChip.style.display = "flex";
+      } else {
+        dom.btnTimerToggle.disabled = false;
+        dom.btnTimerToggle.textContent = state.timerEnabled ? "⏱ Timer: ON" : "⏱ Timer: OFF";
+        dom.btnTimerToggle.classList.toggle("btn-toggle-active", state.timerEnabled);
+        dom.timerChip.style.display = state.timerEnabled ? "flex" : "none";
+      }
+    }
+
+    /* ==========================================================================
+       SESSION INITIALIZATION & WAVE BUILDING
+       ========================================================================== */
+    function startSession({ remediationIds = null } = {}) {
+      state.isRemediation = Array.isArray(remediationIds) && remediationIds.length > 0;
+      state.remediationIds = state.isRemediation ? [...remediationIds] : [];
+
+      // Reset telemetry
+      state.score = 0;
+      state.streak = 0;
+      state.bestStreak = 0;
+      state.attempts = 0;
+      state.correctMatches = 0;
+      state.missedItemIds = new Set();
+      state.currentWaveIdx = 0;
+      state.selectedLeft = null;
+      state.selectedRight = null;
+      state.isLocked = false;
+
+      // Determine pool of ports
+      let pool = [];
+      if (state.isRemediation) {
+        pool = PORTS_DATA.filter(p => state.remediationIds.includes(p.id));
+      } else if (state.mode === "qualification") {
+        // Qualification Drill always draws 12 random ports across all 220-1202 objectives
+        pool = shuffle(PORTS_DATA).slice(0, 12);
+      } else if (state.category === "ALL") {
+        pool = [...PORTS_DATA];
+      } else {
+        pool = PORTS_DATA.filter(p => p.category === state.category);
+      }
+
+      pool = shuffle(pool);
+
+      // Assign pairMode per item (for Qualification Drill, mix all 3 formats)
+      const subModes = ["port-to-name", "port-to-func", "scenario-to-port"];
+      state.sessionItems = pool.map((item, idx) => ({
+        item,
+        pairMode: state.mode === "qualification" ? subModes[idx % subModes.length] : state.mode
+      }));
+
+      // Chunk into waves of up to 6 pairs
+      state.waves = [];
+      for (let i = 0; i < state.sessionItems.length; i += WAVE_SIZE) {
+        state.waves.push(state.sessionItems.slice(i, i + WAVE_SIZE));
+      }
+
+      // UI State for Qualification Drill vs Practice
+      const isQual = state.mode === "qualification";
+      dom.btnFieldManual.disabled = isQual;
+      dom.btnFieldManual.title = isQual
+        ? "Field Manual is locked during Qualification Drill"
+        : "Open 220-1202 Port Reference";
+
+      dom.catPills.forEach(pill => {
+        pill.disabled = isQual;
+      });
+
+      dom.hudModeSubtitle.textContent = state.isRemediation
+        ? `Remediation Drill (${pool.length} Missed Ports) • ${MODE_META[state.mode].label}`
+        : `Mode: ${MODE_META[state.mode].label} • ${isQual ? "12-Pair Timed Exam Sim" : "220-1202 Exam Prep"}`;
+
+      dom.remediationBadge.textContent = state.isRemediation
+        ? "🎯 TARGETED REMEDIATION ACTIVE"
+        : isQual
+        ? "⚡ QUALIFICATION MODE — FIELD MANUAL LOCKED"
+        : "";
+
+      dom.leftColLabel.textContent = MODE_META[state.mode].leftHeader;
+      dom.rightColLabel.textContent = MODE_META[state.mode].rightHeader;
+
+      // Show board, hide AAR
+      dom.aarScreen.classList.remove("visible");
+      dom.gameBoard.style.display = "grid";
+      dom.kbdHintBar.style.display = "flex";
+      dom.intelBanner.style.display = "flex";
+
+      updateTimerVisibility();
+      startTimer();
+      updateHud();
+      setIntel(
+        "BRIEFING",
+        "Select a card on the left (<kbd>1</kbd>–<kbd>6</kbd>) and its match on the right (<kbd>A</kbd>–<kbd>F</kbd>). Instructor exam tips appear on every confirmed match.",
+        ""
+      );
+      loadWave(0);
+    }
+
+    function loadWave(waveIdx) {
+      state.currentWaveIdx = waveIdx;
+      state.matchedIds = new Set();
+      state.selectedLeft = null;
+      state.selectedRight = null;
+      state.isLocked = false;
+
+      const waveItems = state.waves[waveIdx];
+      state.leftCards = shuffle(waveItems);
+      state.rightCards = shuffle(waveItems);
+
+      renderWave();
+      updateWaveMeta();
+    }
+
+    /* ==========================================================================
+       CARD CONTENT BUILDERS
+       ========================================================================== */
+    function getLeftCardContent(entry) {
+      const { item, pairMode } = entry;
+      if (pairMode === "port-to-name") {
+        return {
+          primary: item.port,
+          isMonoLg: true,
+          meta: state.mode === "qualification" ? `<span class="pill-tag">PORT # → NAME</span>` : `<span class="pill-tag">Obj. ${escapeHtml(item.obj)}</span>`
+        };
+      }
+      if (pairMode === "port-to-func") {
+        return {
+          primary: `${item.port} — ${item.name}`,
+          isMonoLg: false,
+          meta: `<span class="pill-tag">${escapeHtml(item.transport)}</span> <span class="pill-tag">Obj. ${escapeHtml(item.obj)}</span>`
+        };
+      }
+      // scenario-to-port
+      return {
+        primary: item.scenario,
+        isMonoLg: false,
+        meta: state.mode === "qualification"
+          ? `<span class="pill-tag">SCENARIO → PORT</span> <span class="pill-tag">Obj. ${escapeHtml(item.obj)}</span>`
+          : `<span class="pill-tag">Obj. ${escapeHtml(item.obj)}</span>`
+      };
+    }
+
+    function getRightCardContent(entry) {
+      const { item, pairMode } = entry;
+      if (pairMode === "port-to-name") {
+        return {
+          primary: `${item.name} (${item.transport})`,
+          isMonoLg: false,
+          meta: `<span class="pill-tag">${escapeHtml(item.category)}</span>`
+        };
+      }
+      if (pairMode === "port-to-func") {
+        return {
+          primary: item.func,
+          isMonoLg: false,
+          meta: state.mode === "qualification" ? `<span class="pill-tag">FUNCTION</span>` : ""
+        };
+      }
+      // scenario-to-port
+      return {
+        primary: `${item.port} — ${item.name} (${item.transport})`,
+        isMonoLg: false,
+        meta: `<span class="pill-tag">${escapeHtml(item.category)}</span>`
+      };
+    }
+
+    /* ==========================================================================
+       RENDERING THE BOARD
+       ========================================================================== */
+    function renderWave() {
+      dom.leftCards.innerHTML = "";
+      dom.rightCards.innerHTML = "";
+
+      const letters = ["A", "B", "C", "D", "E", "F"];
+
+      state.leftCards.forEach((entry, idx) => {
+        const content = getLeftCardContent(entry);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "match-card";
+        btn.dataset.side = "left";
+        btn.dataset.index = idx;
+        btn.dataset.id = entry.item.id;
+        btn.innerHTML = `
+          <span class="key-badge">${idx + 1}</span>
+          <div class="card-body">
+            <div class="card-primary ${content.isMonoLg ? "mono-lg" : ""}">${escapeHtml(content.primary)}</div>
+            ${content.meta ? `<div class="card-meta">${content.meta}</div>` : ""}
+          </div>
+        `;
+        btn.addEventListener("click", () => handleCardSelect("left", idx));
+        dom.leftCards.appendChild(btn);
+      });
+
+      state.rightCards.forEach((entry, idx) => {
+        const content = getRightCardContent(entry);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "match-card";
+        btn.dataset.side = "right";
+        btn.dataset.index = idx;
+        btn.dataset.id = entry.item.id;
+        btn.innerHTML = `
+          <span class="key-badge">${letters[idx]}</span>
+          <div class="card-body">
+            <div class="card-primary ${content.isMonoLg ? "mono-lg" : ""}">${escapeHtml(content.primary)}</div>
+            ${content.meta ? `<div class="card-meta">${content.meta}</div>` : ""}
+          </div>
+        `;
+        btn.addEventListener("click", () => handleCardSelect("right", idx));
+        dom.rightCards.appendChild(btn);
+      });
+    }
+
+    function updateCardVisuals() {
+      const leftNodes = dom.leftCards.querySelectorAll(".match-card");
+      const rightNodes = dom.rightCards.querySelectorAll(".match-card");
+
+      leftNodes.forEach((node, idx) => {
+        const id = state.leftCards[idx].item.id;
+        const isMatched = state.matchedIds.has(id);
+        node.classList.toggle("matched", isMatched);
+        node.classList.toggle("selected", !isMatched && state.selectedLeft === idx);
+        node.disabled = isMatched;
+        if (isMatched) {
+          node.querySelector(".key-badge").textContent = "✓";
+        }
+      });
+
+      rightNodes.forEach((node, idx) => {
+        const id = state.rightCards[idx].item.id;
+        const isMatched = state.matchedIds.has(id);
+        node.classList.toggle("matched", isMatched);
+        node.classList.toggle("selected", !isMatched && state.selectedRight === idx);
+        node.disabled = isMatched;
+        if (isMatched) {
+          node.querySelector(".key-badge").textContent = "✓";
+        }
+      });
+    }
+
+    function updateHud() {
+      dom.statScore.textContent = state.score;
+      dom.statStreak.textContent = state.streak;
+      const acc = state.attempts === 0 ? 100 : Math.round((state.correctMatches / state.attempts) * 100);
+      dom.statAccuracy.textContent = `${acc}%`;
+    }
+
+    function updateWaveMeta() {
+      const totalWaves = state.waves.length;
+      const waveCount = state.waves[state.currentWaveIdx].length;
+      dom.waveIndicator.textContent = `Wave ${state.currentWaveIdx + 1} / ${totalWaves}`;
+      const pct = Math.round((state.matchedIds.size / waveCount) * 100);
+      dom.waveProgressFill.style.width = `${pct}%`;
+    }
+
+    function setIntel(tag, htmlText, styleClass) {
+      dom.intelBanner.className = `intel-banner ${styleClass || ""}`.trim();
+      dom.intelTag.textContent = tag;
+      dom.intelText.innerHTML = htmlText;
+    }
+
+    /* ==========================================================================
+       MATCHING LOGIC
+       ========================================================================== */
+    function handleCardSelect(side, index) {
+      if (state.isLocked) return;
+
+      const cardList = side === "left" ? state.leftCards : state.rightCards;
+      if (!cardList[index]) return;
+      const itemId = cardList[index].item.id;
+      if (state.matchedIds.has(itemId)) return;
+
+      if (side === "left") {
+        state.selectedLeft = state.selectedLeft === index ? null : index;
+      } else {
+        state.selectedRight = state.selectedRight === index ? null : index;
+      }
+
+      updateCardVisuals();
+
+      if (state.selectedLeft !== null && state.selectedRight !== null) {
+        evaluateMatch();
+      }
+    }
+
+    function evaluateMatch() {
+      const leftEntry = state.leftCards[state.selectedLeft];
+      const rightEntry = state.rightCards[state.selectedRight];
+      state.attempts += 1;
+
+      if (leftEntry.item.id === rightEntry.item.id) {
+        // CORRECT MATCH
+        const item = leftEntry.item;
+        state.matchedIds.add(item.id);
+        state.correctMatches += 1;
+        state.streak += 1;
+        if (state.streak > state.bestStreak) state.bestStreak = state.streak;
+
+        // Score: 100 base + streak bonus
+        state.score += 100 + Math.min(state.streak * 15, 150);
+
+        state.selectedLeft = null;
+        state.selectedRight = null;
+        updateCardVisuals();
+        updateHud();
+        updateWaveMeta();
+
+        setIntel(
+          `CONFIRMED • ${item.port} ${item.name}`,
+          `<strong>Exam Tip (Obj. ${escapeHtml(item.obj)}):</strong> ${escapeHtml(item.tip)}`,
+          "tip-emerald"
+        );
+
+        // Check if wave is cleared
+        if (state.matchedIds.size === state.waves[state.currentWaveIdx].length) {
+          state.isLocked = true;
+          setTimeout(() => {
+            if (state.currentWaveIdx + 1 < state.waves.length) {
+              loadWave(state.currentWaveIdx + 1);
+            } else {
+              showAAR();
+            }
+          }, 550);
+        }
+      } else {
+        // MISMATCH
+        state.isLocked = true;
+        state.streak = 0;
+        state.missedItemIds.add(leftEntry.item.id);
+        state.missedItemIds.add(rightEntry.item.id);
+        updateHud();
+
+        const leftNode = dom.leftCards.querySelector(`[data-index="${state.selectedLeft}"]`);
+        const rightNode = dom.rightCards.querySelector(`[data-index="${state.selectedRight}"]`);
+        if (leftNode) leftNode.classList.add("mismatch");
+        if (rightNode) rightNode.classList.add("mismatch");
+
+        // Tactical hint without giving away the answer
+        const hintItem = leftEntry.item;
+        setIntel(
+          "MISMATCH — RE-ACQUIRE",
+          `Tactical Hint for left card: Category is <strong>${escapeHtml(hintItem.category)}</strong> (Obj. ${escapeHtml(hintItem.obj)}) using <strong>${escapeHtml(hintItem.transport)}</strong>.`,
+          "tip-rose"
+        );
+
+        setTimeout(() => {
+          if (leftNode) leftNode.classList.remove("mismatch");
+          if (rightNode) rightNode.classList.remove("mismatch");
+          state.selectedLeft = null;
+          state.selectedRight = null;
+          state.isLocked = false;
+          updateCardVisuals();
+        }, 420);
+      }
+    }
+
+    /* ==========================================================================
+       AFTER-ACTION REVIEW (AAR)
+       ========================================================================== */
+    function showAAR() {
+      stopTimer();
+      dom.gameBoard.style.display = "none";
+      dom.kbdHintBar.style.display = "none";
+      dom.intelBanner.style.display = "none";
+      dom.aarScreen.classList.add("visible");
+
+      const totalPairs = state.sessionItems.length;
+      const accuracy = state.attempts === 0 ? 100 : Math.round((state.correctMatches / state.attempts) * 100);
+      const firstTryCount = Math.max(0, totalPairs - state.missedItemIds.size);
+      const firstTryRate = totalPairs === 0 ? 100 : Math.round((firstTryCount / totalPairs) * 100);
+
+      // CompTIA 100–900 Projected Readiness Score
+      // Weighted: 65% accuracy + 35% first-try rate, mapped to 100-900 scale
+      const composite = (accuracy * 0.65 + firstTryRate * 0.35) / 100;
+      const projectedScore = Math.round(100 + composite * 800);
+      const isPass = projectedScore >= 700;
+
+      dom.aarSubtitle.textContent = `${MODE_META[state.mode].label} • ${totalPairs} Ports Evaluated`;
+      dom.aarAccuracy.textContent = `${accuracy}%`;
+      dom.aarFirstTry.textContent = `${firstTryRate}%`;
+      dom.aarTime.textContent = formatTime(state.elapsedSeconds);
+      dom.aarStreak.textContent = state.bestStreak;
+
+      dom.aarReadinessBadge.className = `readiness-badge ${isPass ? "pass" : "fail"}`;
+      dom.aarReadinessBadge.textContent = isPass
+        ? `Projected Score: ${projectedScore} / 900 — EXAM READY`
+        : `Projected Score: ${projectedScore} / 900 — NEEDS DRILL`;
+
+      const gaugePct = Math.max(4, Math.min(100, ((projectedScore - 100) / 800) * 100));
+      dom.aarGaugeFill.style.width = `${gaugePct}%`;
+      dom.aarGaugeFill.style.background = isPass ? "var(--accent-emerald)" : "var(--accent-amber)";
+
+      // Render Missed Ports
+      const missedPorts = PORTS_DATA.filter(p => state.missedItemIds.has(p.id));
+      dom.aarMissedList.innerHTML = "";
+
+      if (missedPorts.length === 0) {
+        dom.aarMissedHeading.textContent = "Zero Missed Ports — Clean Sweep!";
+        dom.aarMissedList.innerHTML = `
+          <div style="grid-column: 1 / -1; padding: 14px; border-radius: var(--radius-md); background: var(--accent-emerald-dim); border: 1px solid var(--accent-emerald-border); color: var(--accent-emerald); font-weight: 600;">
+            Outstanding execution. Every port in this set was matched on the first attempt. Ready to advance to the next drill mode or Qualification Drill.
+          </div>
+        `;
+        dom.btnDrillMissed.style.display = "none";
+      } else {
+        dom.aarMissedHeading.textContent = `Missed Ports Requiring Remediation (${missedPorts.length})`;
+        dom.btnDrillMissed.style.display = "inline-flex";
+        missedPorts.forEach(p => {
+          const card = document.createElement("div");
+          card.className = "missed-item";
+          card.innerHTML = `
+            <div class="missed-item-head">
+              <span>${escapeHtml(p.port)} — ${escapeHtml(p.name)} (${escapeHtml(p.transport)})</span>
+              <span class="pill-tag">Obj. ${escapeHtml(p.obj)}</span>
+            </div>
+            <div class="missed-item-func">${escapeHtml(p.func)}</div>
+            <div class="missed-item-tip"><strong>Exam Tip:</strong> ${escapeHtml(p.tip)}</div>
+          `;
+          dom.aarMissedList.appendChild(card);
+        });
+      }
+    }
+
+    /* ==========================================================================
+       FIELD MANUAL MODAL
+       ========================================================================== */
+    function renderFieldManual() {
+      const q = state.manualQuery.trim().toLowerCase();
+      const filtered = PORTS_DATA.filter(p => {
+        const catMatch = state.manualCategory === "ALL" || p.category === state.manualCategory;
+        if (!catMatch) return false;
+        if (!q) return true;
+        return (
+          p.port.toLowerCase().includes(q) ||
+          p.name.toLowerCase().includes(q) ||
+          p.transport.toLowerCase().includes(q) ||
+          p.func.toLowerCase().includes(q) ||
+          p.obj.toLowerCase().includes(q) ||
+          p.tip.toLowerCase().includes(q)
+        );
+      });
+
+      dom.manualTbody.innerHTML = "";
+      if (filtered.length === 0) {
+        dom.manualTbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding: 24px; color: var(--text-muted);">No ports match "${escapeHtml(state.manualQuery)}".</td></tr>`;
+        return;
+      }
+
+      filtered.forEach(p => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td class="port-cell">${escapeHtml(p.port)}</td>
+          <td class="proto-cell">${escapeHtml(p.name)}</td>
+          <td><span class="pill-tag">${escapeHtml(p.transport)}</span></td>
+          <td>${escapeHtml(p.func)}</td>
+          <td><span class="pill-tag">${escapeHtml(p.obj)}</span></td>
+          <td class="tip-cell">${escapeHtml(p.tip)}</td>
+        `;
+        dom.manualTbody.appendChild(tr);
+      });
+    }
+
+    function openManual() {
+      if (state.mode === "qualification") return;
+      renderFieldManual();
+      dom.manualModal.classList.add("open");
+      dom.manualSearch.focus();
+    }
+
+    function closeManual() {
+      dom.manualModal.classList.remove("open");
+    }
+
+    /* ==========================================================================
+       EVENT LISTENERS
+       ========================================================================== */
+    dom.modeTabs.forEach(tab => {
+      tab.addEventListener("click", () => {
+        dom.modeTabs.forEach(t => {
+          t.classList.remove("active");
+          t.setAttribute("aria-selected", "false");
+        });
+        tab.classList.add("active");
+        tab.setAttribute("aria-selected", "true");
+        state.mode = tab.dataset.mode;
+        startSession();
+      });
+    });
+
+    dom.catPills.forEach(pill => {
+      pill.addEventListener("click", () => {
+        if (pill.disabled) return;
+        dom.catPills.forEach(p => p.classList.remove("active"));
+        pill.classList.add("active");
+        state.category = pill.dataset.cat;
+        startSession();
+      });
+    });
+
+    dom.btnTimerToggle.addEventListener("click", () => {
+      if (state.mode === "qualification") return;
+      state.timerEnabled = !state.timerEnabled;
+      updateTimerVisibility();
+    });
+
+    dom.btnRestart.addEventListener("click", () => startSession());
+
+    dom.btnFieldManual.addEventListener("click", openManual);
+    dom.btnCloseManual.addEventListener("click", closeManual);
+    dom.manualModal.addEventListener("click", (e) => {
+      if (e.target === dom.manualModal) closeManual();
+    });
+
+    dom.manualSearch.addEventListener("input", (e) => {
+      state.manualQuery = e.target.value;
+      renderFieldManual();
+    });
+
+    dom.manualCatFilters.forEach(pill => {
+      pill.addEventListener("click", () => {
+        dom.manualCatFilters.forEach(p => p.classList.remove("active"));
+        pill.classList.add("active");
+        state.manualCategory = pill.dataset.mcat;
+        renderFieldManual();
+      });
+    });
+
+    // AAR Action Buttons
+    dom.btnDrillMissed.addEventListener("click", () => {
+      const missedIds = Array.from(state.missedItemIds);
+      if (missedIds.length > 0) {
+        startSession({ remediationIds: missedIds });
+      }
+    });
+
+    dom.btnPlayAgain.addEventListener("click", () => startSession());
+
+    dom.btnSwitchMode.addEventListener("click", () => {
+      const modes = ["port-to-name", "port-to-func", "scenario-to-port", "qualification"];
+      const nextMode = modes[(modes.indexOf(state.mode) + 1) % modes.length];
+      state.mode = nextMode;
+      dom.modeTabs.forEach(t => {
+        const isTarget = t.dataset.mode === nextMode;
+        t.classList.toggle("active", isTarget);
+        t.setAttribute("aria-selected", String(isTarget));
+      });
+      startSession();
+    });
+
+    // Keyboard Navigation (1-6, A-F, Escape)
+    document.addEventListener("keydown", (e) => {
+      // Close modal on Escape
+      if (e.key === "Escape") {
+        if (dom.manualModal.classList.contains("open")) {
+          closeManual();
+          return;
+        }
+        state.selectedLeft = null;
+        state.selectedRight = null;
+        updateCardVisuals();
+        return;
+      }
+
+      // Ignore shortcuts while typing in search or if modal/AAR is open
+      if (
+        document.activeElement === dom.manualSearch ||
+        dom.manualModal.classList.contains("open") ||
+        dom.aarScreen.classList.contains("visible")
+      ) {
+        return;
+      }
+
+      const key = e.key.toUpperCase();
+      if (key >= "1" && key <= "6") {
+        const idx = parseInt(key, 10) - 1;
+        if (idx < state.leftCards.length) {
+          handleCardSelect("left", idx);
+        }
+      } else if (key >= "A" && key <= "F") {
+        const idx = key.charCodeAt(0) - 65;
+        if (idx < state.rightCards.length) {
+          handleCardSelect("right", idx);
+        }
+      }
+    });
+
+    /* ==========================================================================
+       INITIALIZE ON LOAD
+       ========================================================================== */
+    window.addEventListener("DOMContentLoaded", () => {
+      startSession();
+    });
+  </script>
+</body>
+</html>
